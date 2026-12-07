@@ -1,6 +1,6 @@
-# Pulse — Harbour
+# Cleary Group Pulse demo
 
-React build of the **Pulse v5 Harbour** design from Claude Design, the operations dashboard mocked up for Kilbride Group.
+Pulse demo for **Cleary Group**: property acquisitions, refurbishment, Kobe Living and Real Estate Blueprint in one operations dashboard for Damien Cleary. React build of the Pulse v5 Harbour design. All records, figures and connections are sample data; the bank feed is simulated.
 
 Every page, theme and interaction from the design is here. Screens were checked against the original mockup and match pixel for pixel at 1440×900 and 1024×720.
 
@@ -20,7 +20,7 @@ npm run build      # type-check + production build into dist/
 | Overlays: ⌘K palette, agent studio, Helios mini chat, work viewer, new record, background gallery | `src/views/overlays/` |
 | App frame: sidebar, top bar, notifications | `src/views/AppShell.tsx` |
 | State and behaviour | `src/logic/PulseLogic.js` |
-| Demo data (Kilbride Group) | `src/logic/data.js` |
+| Demo data (Cleary Group) | `src/logic/data.js` |
 | Agent avatar | `src/components/AgentFace.tsx` |
 | Theme tokens (Harbour, light and 11 more), animations | `src/styles/pulse.css` |
 

@@ -1,0 +1,63 @@
+/* Certifications, Finance, Maintenance. Theme tokens only. */
+.cg-h2{margin:0;font-size:19px;font-weight:600;letter-spacing:-.3px;color:var(--ink)}
+.cg-h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-.2px;color:var(--ink)}
+.cg-note{margin:0;font-size:12px;color:var(--faint);line-height:1.5}
+.cg-select{height:32px;padding:0 10px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px}
+.cg-ready{animation:rowIn .4s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}
+.cg-certs-mini{border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.cg-certs-mini>li{padding:10px 14px}
+
+/* review inbox */
+.cg-review.cg-split.is-wide{grid-template-columns:minmax(0,1fr)}
+.cg-queue{gap:8px}
+.cg-qitem{display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding:9px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);font:inherit;text-align:left;cursor:pointer;color:var(--ink);transition:border-color .16s var(--ease)}
+.cg-qitem b{font-size:13px;font-weight:600}
+.cg-qitem span{font-size:11.5px;color:var(--dim)}
+.cg-qitem:hover{border-color:var(--border-strong)}
+.cg-qitem.is-on{border-color:var(--accent-line);box-shadow:0 0 0 1px var(--accent-line)}
+.cg-review-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
+.cg-review-doc{padding:16px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
+.cg-review-side{padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+@container page (max-width:900px){.cg-review-grid{grid-template-columns:minmax(0,1fr)}.cg-review-doc{border-right:0;border-bottom:1px solid var(--border)}}
+.cg-conf{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;font-size:12.5px;color:var(--dim)}
+.cg-conf b{color:var(--ink);font-variant-numeric:tabular-nums}
+.cg-fields-t td{padding:7px 8px;font-size:12.5px}
+.cg-versions{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
+.cg-versions b{color:var(--ink)}
+
+/* timeline of contacts */
+.cg-timeline{list-style:none;margin:0;padding:0 0 0 14px;border-left:1.5px solid var(--border);display:flex;flex-direction:column;gap:12px}
+.cg-timeline li{position:relative;display:flex;flex-direction:column;gap:2px;font-size:12.5px}
+.cg-timeline li::before{content:"";position:absolute;left:-19.5px;top:4px;width:9px;height:9px;border-radius:50%;background:var(--surface);border:1.5px solid var(--border-strong)}
+.cg-timeline b{color:var(--ink);font-weight:600}
+.cg-timeline span{color:var(--dim);font-size:11.5px}
+.cg-timeline p{margin:0;color:var(--body)}
+
+/* checklist */
+.cg-checks{border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.cg-checks>li{padding:10px 14px}
+.cg-tick{width:20px;height:20px;flex:none;border-radius:6px;border:1.5px solid var(--border-strong);display:flex;align-items:center;justify-content:center;color:var(--bg);transition:background-color .16s var(--ease),border-color .16s var(--ease)}
+.cg-tick.is-on{background:var(--ok);border-color:transparent}
+
+/* reconciliation */
+.cg-recon{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px;align-items:start}
+@container page (max-width:900px){.cg-recon{grid-template-columns:minmax(0,1fr)}}
+.cg-sugg{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.cg-sugg.is-top{border-color:var(--accent-line);box-shadow:0 0 0 1px var(--accent-line)}
+.cg-sugg-head{display:flex;align-items:center;gap:10px}
+.cg-sugg-head b{flex:1;min-width:0;font-size:13.5px;color:var(--ink)}
+.cg-sugg-score{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px}
+.cg-sugg ul{margin:0;padding-left:16px;font-size:12px;color:var(--dim);display:flex;flex-direction:column;gap:2px}
+.cg-acct{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@container page (max-width:900px){.cg-acct{grid-template-columns:minmax(0,1fr)}}
+
+/* evidence chips */
+.cg-ev{display:flex;flex-wrap:wrap;gap:6px}
+.cg-ev span{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;background:var(--surface-2);font-size:11.5px;color:var(--body)}
+.cg-ev span.is-missing{background:var(--bad-soft);color:var(--bad)}
+.cg-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--border)}
+.cg-line:first-child{border-top:0}
+.cg-line-main{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cg-line-main b{font-size:13.5px;color:var(--ink)}
+.cg-line-main small{font-size:12px;color:var(--dim)}
+.cg-amt{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink);font-size:14px}

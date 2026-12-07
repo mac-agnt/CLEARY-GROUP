@@ -49,3 +49,14 @@ export function usePersist<T>(key: string, init: T | (() => T)): [T, (next: Next
   const set = useCallback((next: Next<T>) => setPersist(key, next), [key]);
   return [value, set];
 }
+
+/** Listen to one key from outside React (class components). Returns the unsubscribe. */
+export function onPersist(key: string, cb: Listener): () => void {
+  let set = listeners.get(key);
+  if (!set) {
+    set = new Set();
+    listeners.set(key, set);
+  }
+  set.add(cb);
+  return () => set?.delete(cb);
+}

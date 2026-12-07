@@ -9,19 +9,19 @@ import { PLACES, SITES } from "../../../../components/geo";
 
 const DAY = ["Mon", "Tue", "Wed", "Thu", "Fri"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const WORK = ["Boiler service", "Heat pump install", "Pre-install survey", "Radiator swap", "Commissioning", "Leak repair"];
-const CLIENTS = ["Casey Builders", "Dunne & Sons", "Fitzgerald Heating", "Riverside Developments", "Ó Riain, Glanmire", "Kelleher, Cobh", "Murphy, Douglas", "Walsh, Blarney"];
-// Where the yards and this week's sites really are: GEO in data.js, re-skinned per client.
-const HOME: [number, number] = [51.9, -8.47];
+const WORK = ["Smoke alarm test", "Leaking tap", "Gutter clearance", "Snag inspection", "Unit turnover clean", "Fire door check"];
+const CLIENTS = ["Riverside House, Kilkenny", "Oak Court, Carlow", "Mill House, Wexford", "The Mews, Waterford", "Market Court, Kilkenny", "Carlow House, Carlow"];
+// Where the towns and this week's sites really are: GEO in data.js, re-skinned per client.
+const HOME: [number, number] = [52.65, -7.25];
 
-/* Operations: who is where this week, the yards and the vans on the road, and
-   jobs by month. Unassigned work sits in its own lane with an Assign button. */
+/* Operations: who is where this week, the properties by town and the vans on the road,
+   and jobs by month. Unassigned work sits in its own lane with an Assign button. */
 export default function Operations({ a, color, grid, openDrawer }: AreaProps) {
   const noun = M.nounOf(a);
   const [moved, setMoved] = useState<Record<string, string>>({});
   const [active, setActive] = useState<string | null>(null);
   const [view, setView] = useState("week");
-  const locs = a.legend || ["Head office"];
+  const locs = a.legend || ["Kilkenny"];
   const locColor = (l: string) => LOC_COLORS[Math.max(0, locs.indexOf(l))] || "var(--neutral)";
   const locOf = (s: string) => locs.find((l) => l.toLowerCase().startsWith(s.toLowerCase().split(" ")[0])) || locs[0];
 
@@ -55,8 +55,8 @@ export default function Operations({ a, color, grid, openDrawer }: AreaProps) {
       });
     });
     const open: Job[] = [
-      { id: "u-1", lane: "Unassigned", day: Math.min(4, dow + 1), start: 9, dur: 2, title: "Site visit", client: "Ballincollig depot", loc: locOf("Ballincollig"), locColor: locColor(locOf("Ballincollig")) },
-      { id: "u-2", lane: "Unassigned", day: Math.min(4, dow + 2), start: 14, dur: 1.5, title: "Pre-install survey", client: "Ó Riain, Glanmire", loc: locOf("Head"), locColor: locColor(locOf("Head")) },
+      { id: "u-1", lane: "Unassigned", day: Math.min(4, dow + 1), start: 9, dur: 2, title: "Snag inspection", client: "Carlow House, Carlow", loc: locOf("Carlow"), locColor: locColor(locOf("Carlow")) },
+      { id: "u-2", lane: "Unassigned", day: Math.min(4, dow + 2), start: 14, dur: 1.5, title: "Smoke alarm test", client: "Riverside House, Kilkenny", loc: locOf("Kilkenny"), locColor: locColor(locOf("Kilkenny")) },
     ];
     return { baseJobs: jobs.concat(open), lanes0: crew.map((r) => r[0]) };
   }, [a]); // crew, locs and dow all derive from a and today
@@ -66,7 +66,7 @@ export default function Operations({ a, color, grid, openDrawer }: AreaProps) {
   const lanes: Lane[] = lanes0
     .map((name): Lane => {
       const r = crew.find((x) => x[0] === name)!;
-      // The avatar wears the home yard's colour, so it matches the legend and most of their jobs.
+      // The avatar wears the home town's colour, so it matches the legend and most of their jobs.
       const home = locOf(r[3]);
       return { key: name, name, role: `${home.replace(/ (depot|yard)$/i, "")} · ${Math.round(hours(name))}h booked`, color: locColor(home), load: hours(name) / 50 };
     })
@@ -123,8 +123,8 @@ export default function Operations({ a, color, grid, openDrawer }: AreaProps) {
 
       <div className="ma-row ma-row-b">
         <Card
-          title="Yards and vans"
-          meta="This week's sites by yard, vans on the road"
+          title="Properties and vans"
+          meta="This week's sites by town, vans on the road"
           style={{ "--i": 1 } as CSSProperties}
           actions={
             <Chip tone="ok" dot>
@@ -134,7 +134,7 @@ export default function Operations({ a, color, grid, openDrawer }: AreaProps) {
         >
           <DepotMap depots={depots} sites={sites} active={active} onActive={setActive} />
         </Card>
-        <Card title={a.chartTitle} meta="Stacked by yard" style={{ "--i": 2 } as CSSProperties}>
+        <Card title={a.chartTitle} meta="Stacked by town" style={{ "--i": 2 } as CSSProperties}>
           {a.stacked && a.legend && <StackedCols cols={a.stacked} legend={a.legend} color={color} />}
         </Card>
         <Card

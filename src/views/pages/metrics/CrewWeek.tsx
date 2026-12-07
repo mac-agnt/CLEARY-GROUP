@@ -4,7 +4,7 @@ import { Btn } from "../../../components/ui";
 import type { Job, Lane } from "./viz";
 
 const hhmm = (h: number) => String(Math.floor(h)).padStart(2, "0") + ":" + (h % 1 ? "30" : "00");
-// "Ó Riain, Glanmire" → "Ó Riain", "Casey Builders" → "Casey": what fits in a narrow day.
+// "Riverside House, Kilkenny" → "Riverside House", "Brightwater Fire Systems" → "Brightwater": what fits in a narrow day.
 const short = (client: string) => (client.includes(",") ? client.split(",")[0] : client.split(" ")[0]);
 const initials = (name: string) =>
   name
@@ -15,7 +15,7 @@ const initials = (name: string) =>
 /* Week view of "This week on the road": each crew's jobs day by day, in time order and
    labelled with the time and the client, so the week reads without hovering. Work already
    done steps back, the job on now is marked, and unassigned work keeps its Assign button.
-   Colour is the yard (the legend above the card); text stays on the text tokens. The Today
+   Colour is the town (the legend above the card); text stays on the text tokens. The Today
    view stays on Gantt's hour scale. */
 export function CrewWeek({ lanes, jobs, days, nowDay, nowHour, live, onAssign }: {
   lanes: Lane[];
@@ -62,7 +62,7 @@ export function CrewWeek({ lanes, jobs, days, nowDay, nowHour, live, onAssign }:
               </span>
               <span>
                 <b>{l.name}</b>
-                {/* "Ballincollig · 28h booked": the yard part drops first when the column is narrow */}
+                {/* "Carlow · 28h booked": the town part drops first when the column is narrow */}
                 <small>
                   {l.role.split(" · ").map((part) => (
                     <span key={part}>{part}</span>

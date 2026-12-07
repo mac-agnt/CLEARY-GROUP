@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import BrandLogo from "../../components/BrandLogo";
 import { markOf } from "../../components/brandMarks";
 import { createPortal } from "react-dom";
+import ClearySettings from "../../cleary/Governance";
 import { Btn, Card, Chip, Menu, PageHead, SearchField, SectionHead, Stat, type Tone } from "../../components/ui";
 import { usePersist } from "../../components/usePersist";
 import { ADMIN_CARDS, ADMIN_CHOICES, NOTIFY } from "../../logic/data";
@@ -706,6 +707,7 @@ export default function Settings({ v }: Props) {
         <SettingsNav groups={groups} active={String(p.title || "")} fixedInts={fixedBad > 0} onFind={setFlash} />
         <div className="ad-pane" key={String(p.title || "none")}>
           {head}
+          <ClearySettings title={String(p.title || "")} />
           {showStats && (
             <Card>
               <div className="ad-stats" style={{ "--n": nums.length } as CSSProperties}>

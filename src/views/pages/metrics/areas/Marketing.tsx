@@ -7,7 +7,7 @@ import { sum, type AreaProps } from "./types";
 
 const CH_COLORS = ["var(--c)", "#9fd6f0", "#c8b4f0", "#7fd8a4", "#e2a08c"];
 // How well each channel tends to convert, relative to the rest. Referrals close best.
-const QUALITY: Record<string, number> = { referral: 1.35, direct: 1.12, search: 0.84, "trade shows": 0.7 };
+const QUALITY: Record<string, number> = { referral: 1.35, direct: 1.12, search: 0.84, events: 0.7 };
 
 /* Share n out across weights so the parts are whole numbers that add up exactly. */
 function apportion(n: number, weights: number[], caps: number[]) {
@@ -70,7 +70,7 @@ export default function Marketing({ a, color, series }: AreaProps) {
     <>
       <div className="ma-row ma-row-a">
         <Card
-          title="From channel to repeat order"
+          title="From channel to the final stage"
           meta="Hover a channel to follow it through every stage"
           style={{ "--i": 0 } as CSSProperties}
           actions={<Chip tone="accent">{endToEnd}% end to end</Chip>}

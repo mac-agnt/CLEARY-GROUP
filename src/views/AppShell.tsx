@@ -30,6 +30,10 @@ import AgentStudio from "./overlays/AgentStudio";
 import NewRecordDialog from "./overlays/NewRecordDialog";
 import CommandPalette from "./overlays/CommandPalette";
 import BackgroundGallery from "./overlays/BackgroundGallery";
+import Business from "../cleary/Business";
+import Portal from "../cleary/portals/Portal";
+import { RoleBand, ChangeView } from "../cleary/RoleSwitch";
+import { roleOf, useCleary } from "../cleary/store";
 
 type Props = { v: any };
 
@@ -70,6 +74,15 @@ function createMenu(v: any): MenuItem[] {
 }
 
 export default function AppShell({ v }: Props) {
+  const cleary = useCleary();
+  // Portals (occupant, contractor, maintenance) are their own small apps, not the workspace.
+  if (roleOf(cleary.role).portal) {
+    return (
+      <div data-theme={v.theme} style={{ fontFamily: "var(--ui)", height: "calc(100 * var(--avh))", overflow: "auto", background: "var(--bg)", color: "var(--ink)", ...v.rootVars }}>
+        <Portal role={cleary.role} theme={v.theme} toggleTheme={v.toggleTheme} />
+      </div>
+    );
+  }
   return (
     <>
     <div data-theme={v.theme} style={{"fontFamily":"var(--ui)","position":"relative","display":"flex","height":"calc(100 * var(--avh))","overflow":"hidden","background":"var(--bg)","color":"var(--ink)",...v.rootVars}}>
@@ -79,11 +92,11 @@ export default function AppShell({ v }: Props) {
       <nav data-rail-nav="1" style={css(v.railOuter)}>
         <div className={v.railOpen ? "rail-brand" : undefined} style={css(cat(v.railRowStyle, v.railOpen ? "" : "margin-bottom:18px"))}>
           <button className={cx("ix0", "ix1")} onClick={v.toggleRail} title={v.railLabel} style={{"width":"36px","height":"36px","flex":"none","border":"0","borderRadius":"var(--cta-r,11px)","background":"var(--accent-fill,var(--accent))","color":"var(--on-accent)","boxShadow":"var(--accent-glow,none)","cursor":"pointer","display":"flex","alignItems":"center","justifyContent":"center","fontSize":"13px","fontWeight":"600","padding":"0","transition":"transform .2s var(--ease)"}}>
-            {"K"}
+            {"CG"}
           </button>
           <span style={css(v.brandStyle)}>
             <span style={{"display":"block","fontSize":"15px","fontWeight":"600","letterSpacing":"-.3px","color":"var(--ink)"}}>
-              {"Kilbride Group"}
+              {"Cleary Group"}
             </span>
             <span style={{"display":"block","marginTop":"2px","fontSize":"9px","fontWeight":"500","letterSpacing":".16em","color":"var(--accent)"}}>
               {"PULSE · OPERATIONS"}
@@ -107,6 +120,7 @@ export default function AppShell({ v }: Props) {
             <div className="me-card">
               <MeRow />
               <MeStatus />
+              <ChangeView />
               <button className="ix4" onClick={v.goSettings} onPointerEnter={v.setBtnIn} onPointerLeave={v.setBtnOut} style={{"position":"relative","width":"100%","height":"44px","marginTop":"12px","display":"flex","alignItems":"center","gap":"10px","padding":"0 5px 0 16px","background":"var(--surface-2)","border":"1px solid var(--border)","borderRadius":"999px","color":"var(--ink)","fontSize":"14px","fontWeight":"600","letterSpacing":"-.1px","cursor":"pointer","overflow":"hidden","isolation":"isolate","boxShadow":"0 1px 0 rgba(255,255,255,.05) inset,0 2px 8px rgba(0,0,0,.18)","transition":"border-color .4s var(--ease)"}}>
                 <span style={css(v.setDotStyle)} />
                 <span style={css(v.setSheen)} />
@@ -145,10 +159,10 @@ export default function AppShell({ v }: Props) {
               <MeMini />
               <span style={css(v.brandStyle)}>
                 <span style={{"display":"block","fontSize":"14px","fontWeight":"500","color":"var(--ink)"}}>
-                  {"Martin Kilbride"}
+                  {"Damien Cleary"}
                 </span>
                 <span style={{"display":"block","marginTop":"2px","fontSize":"12px","color":"var(--faint)"}}>
-                  {"Kilbride Group · Owner"}
+                  {"Cleary Group · Owner"}
                 </span>
               </span>
             </div>
@@ -170,10 +184,12 @@ export default function AppShell({ v }: Props) {
         <div style={{"position":"absolute","left":"0","right":"0","bottom":"0","height":"64px","zIndex":"3","pointerEvents":"none","maskImage":"linear-gradient(0deg,#000 0%,transparent 100%)","WebkitMaskImage":"linear-gradient(0deg,#000 0%,transparent 100%)","background":"linear-gradient(0deg,var(--bg) 0%,rgba(0,0,0,0) 100%)","opacity":".85"}} />
         <div style={css(v.headerFieldStyle)} />
         <TopBar v={v} />
+        <RoleBand />
         <div data-scroll-main="1" style={{"flex":"1","minHeight":"0","overflowY":"auto","overflowX":"hidden","scrollbarWidth":"none"}}>
           {v.isChat && <Home v={v} />}
           {v.isBrief && <Brief v={v} />}
           {v.isWork && <Work v={v} />}
+          {v.isBiz && <Business v={v} />}
           {v.isRecords && <Records v={v} />}
           {v.rec?.isContacts && <RecordsContacts v={v} />}
           {v.rec?.isFiles && <RecordsFiles v={v} />}

@@ -1,0 +1,31 @@
+/* Extra layout for the Acquisitions, Properties and Occupants pages. Theme tokens only. */
+
+.cgp-tabs{display:flex;flex-direction:column;gap:14px}
+.cgp-grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start}
+.cgp-pcard-body{display:flex;flex-direction:column;gap:8px;padding:0 4px}
+.cgp-line{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12.5px;color:var(--dim)}
+.cgp-line b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.cgp-line small{font-size:11.5px;color:var(--faint)}
+.cgp-forecast{font-size:11.5px;color:var(--faint);font-style:italic}
+.cgp-tile-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px}
+.cgp-tile-static{cursor:default}
+.cgp-tile-static:hover{border-color:var(--border)}
+.cgp-col-empty{font-size:12px;color:var(--faint);padding:8px 4px}
+.cgp-note{font-size:12.5px;color:var(--dim);line-height:1.5;margin:0}
+.cgp-note b{color:var(--ink);font-weight:600}
+.cgp-reasons{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--dim)}
+.cgp-reasons li{display:flex;gap:8px;align-items:flex-start}
+.cgp-reasons li svg{color:var(--warn);flex:none;margin-top:2px}
+.cgp-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:12px;margin-top:4px;border-top:1px solid var(--border)}
+.cgp-msgs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cgp-msgs li{padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:13px;color:var(--body);line-height:1.45}
+.cgp-msgs small{display:block;font-size:11.5px;color:var(--faint);margin-top:4px}
+.cgp-sec{display:flex;flex-direction:column;gap:8px}
+.cgp-sec h4{margin:0;font-size:12.5px;font-weight:600;color:var(--ink)}
+.cgp-calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;align-items:start}
+@container page (max-width:900px){.cgp-calc{grid-template-columns:minmax(0,1fr)}}
+.cgp-field-hint{font-size:11px;color:var(--faint)}
+.cgp-total td{font-weight:600;color:var(--ink)}
+.cgp-rate{display:flex;align-items:center;gap:8px;min-width:120px}
+.cgp-rate .cg-bar{flex:1}
+.cgp-rate span{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;min-width:38px;text-align:right}

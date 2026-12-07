@@ -16,12 +16,21 @@ import Support from "./areas/Support";
 import type { AreaProps } from "./areas/types";
 import * as M from "./model";
 import Overview, { type DashLink } from "./Overview";
+import Executive from "../../../cleary/dashboards/Executive";
+import Refurb from "../../../cleary/dashboards/Refurb";
+import Kobe from "../../../cleary/dashboards/Kobe";
+import FinanceControl from "../../../cleary/dashboards/FinanceControl";
+import BlueprintBoard from "../../../cleary/dashboards/BlueprintBoard";
 
 type Kpi = { label: string; value: string; delta: string; hint: string; remove: () => void };
 type Aspect = { id: string; label: string; color: string; custom?: boolean; active: boolean; pick: () => void };
 
 /* Each registered area gets its own dashboard concept; custom filters use the shared layout. */
-const CONCEPTS: Record<string, (p: AreaProps) => JSX.Element> = { sales: Sales, development: Development, marketing: Marketing, operations: Operations, finance: Finance, support: Support };
+const CONCEPTS: Record<string, (p: AreaProps) => JSX.Element> = {
+  sales: Sales, development: Development, marketing: Marketing, operations: Operations, support: Support, legacyFinance: Finance,
+  // Cleary Group: five purpose-built dashboards that read the shared store (src/cleary).
+  executive: Executive, refurb: Refurb, kobe: Kobe, finance: FinanceControl, blueprint: BlueprintBoard,
+};
 
 /** Four across at most, and never a lone card on the last row. */
 const kpiCols = (n: number) => (n <= 4 ? Math.max(1, n) : n === 5 || n === 6 ? 3 : 4);

@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import AgentFace from "../../components/AgentFace";
 import { ActorFace } from "../../components/agent";
+import ClearyActivity from "../../cleary/ClearyActivity";
 import { Avatar, Btn, Card, Chip, Empty, Menu, PageHead, SearchField, SectionHead, type MenuItem, type Tone } from "../../components/ui";
 import { smooth } from "./metrics/charts";
 import "../../styles/admin.css";
@@ -503,6 +504,8 @@ export default function Activity({ v }: Props) {
           <Kpi key={a.genericLens ? "all:" + k.label : k.label} k={k} i={i} tone={kpiTone(k)} live={!paused} onPick={a.genericLens ? k.pick : undefined} on={a.genericLens && k.valueColor === "var(--on-accent)"} />
         ))}
       </section>
+
+      {a.genericLens && <ClearyActivity />}
 
       {a.agentLens && (
         <>
