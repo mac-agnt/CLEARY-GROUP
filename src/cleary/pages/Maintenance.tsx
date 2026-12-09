@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Btn, Card, Chip, Drawer, Empty, Menu, SectionHead } from "../../components/ui";
 import {
-  acceptJob, addJobEvidence, approveJob, assignJob, canComplete, completeJob, contractor, eur, inDivision, needsManager, occ, prop, recordCost, setRole, startJob,
+  acceptJob, addJobEvidence, approveJob, assignJob, canComplete, completeJob, contractor, eur, inDivision, needsManager, occ, pickWorker, prop, recordCost, setPolicy, setRole, startJob,
   useCleary, where, WORKERS,
 } from "../store";
 import type { Job, JobStatus, State } from "../types";
@@ -115,8 +115,17 @@ function Dispatch({ onOpen }: { onOpen: (id: string) => void }) {
   const [trade, setTrade] = useState("all");
   const jobs = jobsInView(s).filter((j) => j.status !== "completed" && (who === "all" || (who === "none" ? !j.worker : j.worker === who)) && (trade === "all" || j.trade === trade));
   const trades = Array.from(new Set(jobsInView(s).map((j) => j.trade)));
+  const auto = s.policy.autoDispatch;
   return (
     <div className="cg-stack">
+      <Card title="How jobs reach the team" meta={auto ? "Automatic" : "Job box"}
+        actions={<Btn size="sm" variant="ghost" onClick={() => setPolicy({ autoDispatch: !auto }, `New maintenance jobs ${auto ? "now go to the job box" : "are now assigned automatically"}.`)}>{auto ? "Switch to job box" : "Switch to automatic"}</Btn>}>
+        <p className="cg-muted" style={{ margin: 0 }}>
+          {auto
+            ? "Every new job is assigned the moment it is reported: the right trade first, then whoever has the fewest open jobs. It goes straight to their phone with the address, the occupant and the photo. They accept, start and mark it complete from there, and each step updates here and the occupant."
+            : "New jobs wait in the job box. Whoever on the team takes one first gets it, from their phone. Anything left in the box by 10:00 is assigned automatically."}
+        </p>
+      </Card>
       <div className="cg-split is-even">
         {WORKERS.map((w) => {
           const mine = jobsInView(s).filter((j) => j.worker === w.name && j.status !== "completed");
@@ -151,7 +160,13 @@ function Dispatch({ onOpen }: { onOpen: (id: string) => void }) {
                   <Menu label="Assign" align="end" trigger={(o, t) => <Btn size="sm" variant="primary" onClick={t} aria-expanded={o}>Assign</Btn>}
                     items={WORKERS.map((w) => ({ label: `${w.name} (${w.trades.join(", ")})`, onSelect: () => assignJob(j.id, w.name) }))} />
                 ) : (
-                  <Btn size="sm" onClick={() => onOpen(j.id)}>Open</Btn>
+                  <>
+                    {j.status === "assigned" && (
+                      <Menu label="Reassign" align="end" trigger={(o, t) => <Btn size="sm" variant="ghost" onClick={t} aria-expanded={o}>Reassign</Btn>}
+                        items={WORKERS.filter((w) => w.name !== j.worker).map((w) => ({ label: `${w.name} (${w.trades.join(", ")})`, onSelect: () => assignJob(j.id, w.name) }))} />
+                    )}
+                    <Btn size="sm" onClick={() => onOpen(j.id)}>Open</Btn>
+                  </>
                 )}
               </li>
             ))}
@@ -263,7 +278,7 @@ export function JobDetail({ job }: { job: Job }) {
       <p style={{ margin: 0, fontSize: 13.5, color: "var(--body)", lineHeight: 1.5 }}>{job.report}</p>
       {job.status === "new" && (
         <div className="cg-row is-end">
-          {WORKERS.map((w) => <Btn key={w.name} size="sm" variant={w.trades.includes(job.trade) ? "primary" : "secondary"} onClick={() => assignJob(job.id, w.name)}>Assign {w.name.split(" ")[0]}</Btn>)}
+          {WORKERS.map((w) => <Btn key={w.name} size="sm" variant={w.name === pickWorker(s, job.trade) ? "primary" : "secondary"} onClick={() => assignJob(job.id, w.name)}>Assign {w.name.split(" ")[0]}</Btn>)}
         </div>
       )}
       {job.status === "assigned" && <div className="cg-row is-end"><Btn variant="primary" onClick={() => acceptJob(job.id)}>Accept as {job.worker?.split(" ")[0]}</Btn></div>}

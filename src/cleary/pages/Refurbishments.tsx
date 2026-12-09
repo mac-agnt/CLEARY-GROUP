@@ -623,6 +623,24 @@ function Contractors({ projs }: { projs: Project[] }) {
         {cur && (
           <div className="cg-stack">
             <KV rows={[["Contact", cur.c.contact], ["Phone", cur.c.phone], ["Rating", cur.c.rating], ["Invoices", String(s.invoices.filter((i) => i.contractorId === cur.c.id).length)]]} />
+            {s.contracts.filter((k) => k.contractorId === cur.c.id).map((k) => {
+              const paid = k.stages.filter((st) => st.status === "paid").reduce((t, st) => t + st.amount, 0);
+              const invoiced = k.stages.filter((st) => st.status === "invoiced").reduce((t, st) => t + st.amount, 0);
+              const open = s.invoices.filter((i) => i.contractorId === k.contractorId && i.projectId === k.projectId && i.status !== "paid" && i.status !== "approved");
+              const billed = open.reduce((t, i) => t + i.amount, 0);
+              return (
+                <div key={k.id}>
+                  <SectionHead title={k.title} meta={`Contract ${eur(k.value)} · signed ${k.signed}`} />
+                  <KV rows={[
+                    ["Paid", `${eur(paid)} over ${k.stages.filter((st) => st.status === "paid").length} stages`],
+                    ["Invoiced, not paid", open.length ? `${eur(billed)} (${open.map((i) => i.number).join(", ")})${billed > invoiced ? `, ${eur(billed - invoiced)} more than the stage agreed` : ""}` : "Nothing"],
+                    ["Left on the contract", eur(k.value - paid - invoiced)],
+                    ["Contract", k.doc],
+                  ]} />
+                  {open.map((i) => <div key={i.id} className="cg-row is-end" style={{ marginTop: 6 }}><RefLink r={{ kind: "invoice", id: i.id }}>{i.number} against the contract</RefLink></div>)}
+                </div>
+              );
+            })}
             <div>
               <SectionHead title="Milestones" meta={plural(cur.ts.length, "milestone")} />
               {cur.ts.length ? (

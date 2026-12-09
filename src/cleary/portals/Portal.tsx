@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Btn, Chip, Empty } from "../../components/ui";
 import { PEOPLE } from "../fixtures";
 import { JobDetail } from "../pages/Maintenance";
-import { contractor, day, eur, occ, prop, received, reportIssue, roleOf, setRole, unitLabel, uploadCertVersion, useCleary, where, WORKERS } from "../store";
+import { acceptJob, claimJob, contractor, day, eur, occ, prop, received, reportIssue, roleOf, setRole, unitLabel, uploadCertVersion, useCleary, where, WORKERS } from "../store";
 import type { Job, RoleId } from "../types";
 import { Demo, Ico, IC, KV, LABEL, Paper, toneOf } from "../ui";
+import { EngineerPortal } from "./EngineerPortal";
 import "./portal.css";
 
 /* Portals: the same records, seen from outside. Each is a small phone-first app with its
@@ -32,7 +33,7 @@ export default function Portal({ role, theme, toggleTheme }: { role: RoleId; the
           {role === "occupant" ? (
             <span className="pt-brand"><i>K</i>Kobe Living</span>
           ) : (
-            <span className="pt-brand"><i>CG</i>{role === "contractor" ? "Contractor portal" : "Maintenance"}</span>
+            <span className="pt-brand"><i>CG</i>{role === "contractor" ? "Contractor portal" : role === "engineer" ? "Engineer portal" : "Maintenance"}</span>
           )}
           <button type="button" className="pt-back" onClick={toggleTheme} aria-label={dark ? "Light theme" : "Dark theme"}>
             <Ico d={dark ? "M12 4v1.5 M12 18.5V20 M4 12h1.5 M18.5 12H20 M6.3 6.3l1 1 M16.7 16.7l1 1 M6.3 17.7l1-1 M16.7 7.3l1-1 M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" : "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"} size={16} />
@@ -42,6 +43,7 @@ export default function Portal({ role, theme, toggleTheme }: { role: RoleId; the
           {role === "occupant" && <Occupant />}
           {role === "maint" && <MaintMobile />}
           {role === "contractor" && <ContractorPortal />}
+          {role === "engineer" && <EngineerPortal />}
         </main>
       </div>
     </div>
@@ -153,7 +155,12 @@ function Occupant() {
             <b>{paid >= ob.amount ? "Paid in full" : `${eur(ob.amount - paid)} outstanding`}</b>
             <KV rows={[["Monthly rent", eur(ob.amount)], ["Due", day(ob.due)], ["Received", eur(paid)], ["Paid into", s.accounts.find((a) => a.id === ob.account)!.label]]} />
           </div>
-          <p className="pt-small">Pay by your usual bank transfer with your name and flat as the reference. Pulse never takes card or bank details. <Demo>Sample data</Demo></p>
+          <div className="pt-card">
+            <span>Your payment reference</span>
+            <b style={{ letterSpacing: ".04em" }}>{o.payRef}</b>
+            <small>Put this on every transfer so your rent finds your room straight away, whoever pays it.</small>
+          </div>
+          <p className="pt-small">Pay by bank transfer. Pulse never takes card or bank details. <Demo>Sample data</Demo></p>
         </div>
       )}
       {tab === "docs" && (
@@ -179,9 +186,11 @@ function Occupant() {
 /* ── Maintenance mobile ──────────────────────────────────────────────── */
 function MaintMobile() {
   const s = useCleary();
-  const latest = s.jobs.find((j) => j.status !== "completed" && WORKERS.some((w) => w.name === j.worker));
+  const open = s.jobs.filter((j) => j.status !== "completed" && WORKERS.some((w) => w.name === j.worker));
+  const latest = open.find((j) => j.status === "assigned") || open[0];
   const [who, setWho] = useState(latest?.worker || PEOPLE.maint.name);
   const mine = s.jobs.filter((j) => j.worker === who).sort((a, b) => Number(a.status === "completed") - Number(b.status === "completed"));
+  const box = s.jobs.filter((j) => j.status === "new" && !j.worker && !j.quoteFrom);
   const [sel, setSel] = useState<string | null>(null);
   const job = mine.find((j) => j.id === sel);
   if (job)
@@ -201,6 +210,29 @@ function MaintMobile() {
           {WORKERS.map((w) => <option key={w.name} value={w.name}>{w.name} · {w.trades.join(", ")}</option>)}
         </select>
       </label>
+      {mine.filter((j) => j.status === "assigned").map((j) => (
+        <div key={"n" + j.id} className="pt-card" style={{ borderColor: "var(--accent-line, var(--accent))" }}>
+          <span>New job assigned to you{j.comms.length ? ` · ${j.comms[j.comms.length - 1].at}` : ""}</span>
+          <b>{j.title}</b>
+          <small>{where(s, j.propertyId, j.unitId)}{j.occupantId ? ` · ${occ(s, j.occupantId).name}` : ""} · {j.trade}</small>
+          <div className="cg-row is-end">
+            <Btn size="sm" variant="ghost" onClick={() => setSel(j.id)}>Details</Btn>
+            <Btn size="sm" variant="primary" onClick={() => acceptJob(j.id)}>Accept</Btn>
+          </div>
+        </div>
+      ))}
+      {box.length > 0 && (
+        <>
+          <span className="pt-label">Job box · first to take it gets it</span>
+          {box.map((j) => (
+            <div key={"b" + j.id} className="pt-card">
+              <b style={{ fontSize: 15 }}>{j.title}</b>
+              <small>{where(s, j.propertyId, j.unitId)} · {j.trade} · est. {eur(j.estimate)}</small>
+              <div className="cg-row is-end"><Btn size="sm" variant="primary" onClick={() => claimJob(j.id, who)}>Take this job</Btn></div>
+            </div>
+          ))}
+        </>
+      )}
       <p className="pt-small">Routine repairs up to {eur(s.policy.autoLimit)} are approved by policy when you record the cost. Anything more, or anything safety-critical, goes to a manager.</p>
       {mine.length === 0 && <Empty title="No jobs" sub="New jobs routed to you show here." />}
       {mine.map((j) => (
@@ -234,7 +266,7 @@ function ContractorPortal() {
             <small>{prop(s, c.propertyId).name} · due {day(c.due)}</small>
             {c.status === "correction" && (
               <div className="pt-feedback">
-                <b>Correction requested{c.correction ? ` on ${c.correction.at}` : ""}</b>
+                <b>{c.correction?.auto ? "Sent back automatically" : "Correction requested"}{c.correction ? ` on ${c.correction.at}` : ""}</b>
                 {c.correction ? <p>{c.correction.note}</p> : (v?.issues || []).map((x) => <p key={x}>{x}</p>)}
               </div>
             )}

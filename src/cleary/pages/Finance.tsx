@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Btn, Card, Chip, Empty, Menu, SectionHead } from "../../components/ui";
 import {
   accountRent, allocatePartial, approveInvoice, approveReminder, confirmMatch, contractor, day, eligibility, escalateReminder, eur, holdInvoice,
-  inDivision, markReview, occ, openRef, pct, ratePct, prop, received, rejectMatch, rent, rentInView, unitLabel, useCleary, visibleProps, where,
+  contractCheck, inDivision, markReview, matchStats, occ, openRef, pct, ratePct, prop, received, reissueInvoice, rejectMatch, rent, rentInView, unitLabel, useCleary, visibleProps, where,
 } from "../store";
 import type { Invoice, State, Txn } from "../types";
 import { AgentStrip, Bar, BizHead, Demo, Fig, Ico, IC, KV, LABEL, LogList, RefLink, toneOf, useFocus } from "../ui";
@@ -28,6 +28,7 @@ export default function Finance({ tab }: { tab: string }) {
   );
 }
 
+const BY: Record<string, string> = { reference: "by code", account: "by paying account", person: "confirmed by Accounts" };
 const visibleAccounts = (s: State) => s.accounts.filter((a) => visibleProps(s).some((p) => p.account === a.id && p.stage === "occupied"));
 
 /* ── Rent collection ─────────────────────────────────────────────────── */
@@ -104,14 +105,28 @@ function Recon() {
     <li key={t.id} className={"is-click" + (t.id === tx?.id ? " is-on" : "")} data-rec={t.id} onClick={() => setSel(t.id)}>
       <span className="cg-li-main">
         <b>{t.ref}</b>
-        <span>{s.accounts.find((a) => a.id === t.account)!.label} · {day(t.date)} · {t.payer}</span>
+        <span>{s.accounts.find((a) => a.id === t.account)!.label} · {day(t.date)} · {t.payer}{t.status === "matched" && t.matchedBy ? ` · ${BY[t.matchedBy]}` : ""}</span>
       </span>
       <span className="cg-li-amt">{eur(t.amount)}</span>
       <Chip tone={toneOf(t.status)}>{LABEL[t.status] || t.status}</Chip>
     </li>
   );
+  const ms = matchStats(s);
   return (
     <div className="cg-stack">
+      <Card title="How credits are matched" meta="Reference code first, then the paying account">
+        <div className="cg-stack">
+          <div className="cg-figs">
+            <Fig label="By reference code" value={ms.reference} tone="ok" note="e.g. RVH-APT3-EK" />
+            <Fig label="By known paying account" value={ms.account} tone="ok" note="No code, but the account paid that room before" />
+            <Fig label="Confirmed by a person" value={ms.person} note="Account saved for next month" />
+            <Fig label="Waiting" value={ms.open} tone={ms.open ? "warn" : "ok"} note="No code and a new account" />
+          </div>
+          <p className="cg-muted" style={{ margin: 0 }}>
+            Every occupant pays with their own code: building, room, initials. RVH-APT3-EK is Riverside House, Apt 3, Emma Kelly. When a parent pays or the code is left off, Pulse matches on the account that paid that room before. Only a credit with no code from an account it has never seen comes to Accounts, and once confirmed that account is remembered.
+          </p>
+        </div>
+      </Card>
       <div className="cg-recon">
         <div className="cg-stack">
           <Card pad={false} title="Needs a decision" meta={`${open.length} credit${open.length === 1 ? "" : "s"}`}>
@@ -146,11 +161,21 @@ function TxnDetail({ tx }: { tx: Txn }) {
           <>
             {tx.allocations.map((a) => {
               const ob = s.obligations.find((o) => o.id === a.obligationId)!;
+              const o = occ(s, ob.occupantId);
+              const acct = o.payerAccounts.find((x) => x.iban === tx.fromIban);
               return (
-                <div key={a.obligationId} className="cg-band is-ok">
-                  <span className="cg-band-ico"><Ico d={IC.check} /></span>
-                  <p>Allocated <b>{eur(a.amount)}</b> to <b>{occ(s, ob.occupantId).name}</b>, {where(s, ob.propertyId, ob.unitId)}, December rent.</p>
-                  <RefLink r={{ kind: "occupant", id: ob.occupantId }}>Occupant</RefLink>
+                <div key={a.obligationId} className="cg-stack" style={{ gap: 10 }}>
+                  <div className="cg-band is-ok">
+                    <span className="cg-band-ico"><Ico d={IC.check} /></span>
+                    <p>Allocated <b>{eur(a.amount)}</b> to <b>{o.name}</b>, {where(s, ob.propertyId, ob.unitId)}, December rent.</p>
+                    <RefLink r={{ kind: "occupant", id: ob.occupantId }}>Occupant</RefLink>
+                  </div>
+                  <KV rows={[
+                    ["Matched by", tx.matchedBy === "reference" ? `Reference code ${o.payRef}` : tx.matchedBy === "account" ? "Paying account, no code on the transfer" : "A person, from the suggestions"],
+                    ["Reference on the transfer", `"${tx.ref}"`],
+                    ["Paid from", `${tx.fromIban || "Not shown"} · ${tx.payer}`],
+                    ["Account history", acct ? `Paid this room in ${acct.months.join(", ")}` : "First payment from this account"],
+                  ]} />
                 </div>
               );
             })}
@@ -171,6 +196,7 @@ function TxnDetail({ tx }: { tx: Txn }) {
               const o = occ(s, ob.occupantId);
               const out = ob.amount - received(s, ob.id);
               const pv = preview(ob.id);
+              const known = o.payerAccounts.some((x) => x.iban === tx.fromIban);
               return (
                 <div key={sg.obligationId} className={"cg-sugg" + (i === 0 ? " is-top" : "")}>
                   <div className="cg-sugg-head">
@@ -179,6 +205,8 @@ function TxnDetail({ tx }: { tx: Txn }) {
                   </div>
                   <ul>{sg.reason.split(". ").filter(Boolean).map((x) => <li key={x}>{x.replace(/\.$/, "")}</li>)}</ul>
                   <KV rows={[
+                    ["Their reference code", o.payRef],
+                    ["Paying account", known ? `${tx.fromIban} has paid this room before` : `${tx.fromIban || "Not shown"} not seen before`],
                     ["Outstanding on this agreement", out ? eur(out) : "Already paid in full"],
                     ["If confirmed, collected", `${eur(pv.allocated)} · ${ratePct(pv.rate)}`],
                     ["Outstanding after", eur(pv.outstanding)],
@@ -297,7 +325,7 @@ function Invoices() {
             <li key={i.id} className={"is-click" + (i.id === inv.id ? " is-on" : "")} onClick={() => setSel(i.id)} data-rec={i.id}>
               <span className="cg-li-main">
                 <b>{i.number} · {contractor(s, i.contractorId)!.name}</b>
-                <span>{prop(s, i.propertyId).name} · received {day(i.received)}{i.final ? " · final invoice" : ""}</span>
+                <span>{prop(s, i.propertyId).name} · received {i.received.replace(" 2026", "")}{i.final ? " · final invoice" : ""}</span>
               </span>
               <span className="cg-li-amt">{eur(i.amount)}</span>
               <Chip tone={toneOf(i.status)}>{LABEL[i.status] || i.status}</Chip>
@@ -326,6 +354,7 @@ function InvoiceDetail({ inv }: { inv: Invoice }) {
           <Fig label="Backed by signed-off works" value={eur(signedValue)} tone={signedValue === inv.amount ? "ok" : "warn"} />
           <Fig label="Not yet evidenced" value={eur(inv.amount - signedValue)} tone={inv.amount - signedValue ? "bad" : "ok"} />
         </div>
+        {e.contract && <ContractCheck inv={inv} />}
         <SectionHead title="Lines against the works" meta="Each line needs a project manager sign-off" />
         <div style={{ border: "1px solid var(--border)", borderRadius: 14, overflow: "hidden" }}>
           {e.lines.map(({ line, task, ok }) => (
@@ -399,6 +428,53 @@ function InvoiceDetail({ inv }: { inv: Invoice }) {
   );
 }
 
+/* The invoice against its contract: value, stages paid, what is left. Catches a final
+   invoice that bills more than the contract has left to pay. */
+export function ContractCheck({ inv }: { inv: Invoice }) {
+  const s = useCleary();
+  const cc = contractCheck(s, inv);
+  if (!cc) return null;
+  const { contract: c } = cc;
+  const done = inv.status === "approved" || inv.status === "paid";
+  return (
+    <div className="cg-stack" style={{ gap: 10 }}>
+      <SectionHead title="Against the contract" meta={`${c.title} · signed ${c.signed}`} />
+      <div className="cg-figs">
+        <Fig label="Contract value" value={eur(c.value)} />
+        <Fig label="Paid to date" value={eur(cc.paid)} note={`${c.stages.filter((st) => st.status === "paid" && st.invoice !== inv.number).length} of ${c.stages.length} stages`} />
+        <Fig label="Left before this invoice" value={eur(cc.remaining)} />
+        <Fig label={done ? "Left after this invoice" : cc.over ? "Over the contract" : "Left after this invoice"} value={done ? eur(cc.remaining - inv.amount) : cc.over ? eur(cc.over) : eur(cc.after)} tone={cc.over ? "bad" : "ok"} />
+      </div>
+      <div style={{ border: "1px solid var(--border)", borderRadius: 14, overflow: "hidden" }}>
+        <table className="cg-table">
+          <thead><tr><th>Stage</th><th>Invoice</th><th className="is-num">Agreed</th><th>Status</th></tr></thead>
+          <tbody>
+            {c.stages.map((st, i) => (
+              <tr key={st.id} className={st.invoice === inv.number ? "is-on" : undefined}>
+                <td><b>Stage {i + 1}</b><small>{st.label}</small></td>
+                <td>{st.invoice ? (st.invoice === inv.number ? <b>{st.invoice} (this one)</b> : st.invoice) : <span className="cg-muted">Not yet</span>}</td>
+                <td className="is-num">{eur(st.amount)}</td>
+                <td><Chip tone={st.status === "paid" ? "ok" : st.status === "invoiced" ? "warn" : "neutral"}>{st.status === "paid" ? "Paid" : st.status === "invoiced" ? "Invoiced" : "Not due"}</Chip></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!done && cc.over > 0 ? (
+        <div className="cg-band is-bad">
+          <span className="cg-band-ico"><Ico d={IC.warn} /></span>
+          <p>
+            <b>Bills more than the contract has left.</b> {contractor(s, c.contractorId)!.name} has been paid {eur(cc.paid)} of {eur(c.value)}, so {eur(cc.remaining)} is due at most. This invoice is {eur(inv.amount)}{cc.stage ? `, and stage ${c.stages.indexOf(cc.stage) + 1} was agreed at ${eur(cc.stage.amount)}` : ""}. Query it before it goes for approval.
+          </p>
+          <Btn size="sm" onClick={() => reissueInvoice(inv.id)}>Record reissued invoice ({eur(cc.remaining)})</Btn>
+        </div>
+      ) : !done ? (
+        <p className="cg-note">Within the contract: {eur(cc.after)} will be left after this invoice{cc.stage && cc.stageGap === 0 ? `, matching stage ${c.stages.indexOf(cc.stage) + 1} exactly` : ""}.</p>
+      ) : null}
+    </div>
+  );
+}
+
 /* ── Cash overview ───────────────────────────────────────────────────── */
 function Cash() {
   const s = useCleary();
@@ -455,6 +531,14 @@ function Cash() {
             </tbody>
           </table>
         </div>
+      </Card>
+      <Card title="Bookkeeping and VAT" meta="Runs on its own; Accounts signs off" actions={<Demo>Sample schedule</Demo>}>
+        <KV rows={[
+          ["Monthly bookkeeping", "November closed 2 Dec: bank statements from Accounts A to C matched to rent, invoices and maintenance. December runs 2 Jan."],
+          ["VAT period", "November and December, return prepared 12 Jan for Accounts to check and file"],
+          ["Apportionment", "Residential and co-living rent is exempt; Blueprint fees are VATable. Input VAT on shared costs is split on the income ratio your accountant sets, so no software restriction applies"],
+          ["Needs a person", "Anything Pulse cannot place, and the return itself"],
+        ]} />
       </Card>
       <p className="cg-note"><Demo>Simulated</Demo> No bank or accounting system is connected. These figures come from the demo records only.</p>
     </div>

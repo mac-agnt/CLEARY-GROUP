@@ -2503,7 +2503,7 @@ export default class PulseLogic extends DCLogic {
       {id:"t3", title:"Review Brightwater fire certificate v2", due:"12:00", who:"EF", queue:["mine"], subject:"Carlow House", priority:"normal"},
       {id:"t4", title:"Confirm the €800 credit in Account C", due:"14:00", who:"NK", queue:["mine","team"], subject:"Rent reconciliation", priority:"normal"},
       {id:"t5", title:"Book Carlow House move-in viewings", due:"16:30", who:"SM", queue:["team"], subject:"Kobe Living", priority:"low"},
-      {id:"t6", title:"Assign the Riverside stairwell light", due:"Tomorrow", who:"—", queue:["unassigned","upcoming"], subject:"Riverside House", priority:"high"},
+      {id:"t6", title:"Query Brightwater BFS-1187: €1,200 over the contract", due:"Tomorrow", who:"—", queue:["unassigned","upcoming"], subject:"Carlow House", priority:"high"},
       {id:"t7", title:"Mastermind agenda, 15 December", due:"Fri", who:"DC", queue:["team","upcoming"], subject:"Real Estate Blueprint", priority:"normal"},
       {id:"t8", title:"Decide the Mill House roof quotation", due:"Thu", who:"DC", queue:["mine","upcoming"], subject:"Mill House", priority:"high"}
     ];
@@ -2588,7 +2588,8 @@ export default class PulseLogic extends DCLogic {
          headline:"BFS-1187 · Brightwater Fire Systems", sub:"Releases when the fire certificate is accepted",
          diff:[["Status","Held","Ready for approval"],["Blocked by","Fire certificate correction","None"]],
          thinking:[["Linked the certificate","Final invoice depends on the fire alarm completion certificate"],
-                   ["Read the certificate","Four problems in version 1"]],
+                   ["Read the certificate","Five problems in version 1"],
+                   ["Checked the contract","€4,800 invoiced, €3,600 left on the contract"]],
          tools:[["invoices.read","read"],["records.read","read"]],
          risk:"None while held."}},
       {id:"a3", title:"Extractor fan cord, The Mews €38", subject:"Approved by the routine repair policy", age:"3 days", status:"approved",
@@ -4296,7 +4297,7 @@ export default class PulseLogic extends DCLogic {
       ],
       activity: [
         {who:"Sinéad Murphy", what:"raised the Mill House roof approval", event:"core.approval.created", when:"2h", dot:LIME},
-        {who:"Certification Agent", what:"flagged 4 problems in the fire certificate", event:"core.notification.created", when:"07:30", dot:AMBER},
+        {who:"Certification Agent", what:"flagged 5 problems in the fire certificate and sent it back", event:"core.notification.created", when:"07:30", dot:AMBER},
         {who:"Paddy Walsh", what:"resolved the Mews extractor fan for €38", event:"maintenance.job.completed", when:"Thu", dot:NEUTRAL},
         {who:"Rent Reconciliation", what:"matched 22 December receipts", event:"core.automation.completed", when:"07:40", dot:LIME},
         {who:"Ops Watchdog", what:"read every source", event:"core.integration.checked", when:"06:04", dot:LIME}

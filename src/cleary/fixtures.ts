@@ -1,5 +1,5 @@
 import type {
-  Acquisition, Agreement, Applicant, BankAccount, Cert, Contractor, Deal, HandoverItem, Invoice, Job, LogEvent,
+  Acquisition, Agreement, Applicant, BankAccount, Cert, Contract, Contractor, Deal, Engineer, HandoverItem, Invoice, Job, LogEvent,
   Member, Obligation, Occupant, Project, ProjectTask, Property, Resource, Session, State, Txn, Unit, Reminder,
 } from "./types";
 
@@ -57,6 +57,19 @@ const properties: Property[] = [
   { id: "p-market", name: "Market Court", town: "Kilkenny", county: "Kilkenny", vehicle: "Vehicle C", division: "refurb", stage: "refurbishment", units: 8, account: "acc-c", rentPerUnit: 800, forecastMonthly: 6400, plannedOccupation: "2027-03-15", photo: PHOTOS.site, manager: PEOPLE.pm.name, acquired: "May 2026" },
 ];
 
+/* Payment reference codes: building code, unit, initials. Riverside House Apt 3, Emma Kelly
+   pays with RVH-APT3-EK, so the bank line names the room even when the payer is a parent. */
+export const PROP_CODE: Record<string, string> = { "p-riv": "RVH", "p-oak": "OKC", "p-mill": "MLH", "p-mews": "MEW", "p-carlow": "CLH", "p-market": "MKC" };
+export const payRefOf = (pid: string, unit: string, name: string) =>
+  `${PROP_CODE[pid] || "CG"}-${unit.replace(/^Apt\s*/i, "APT").replace(/^Room\s*/i, "RM").replace(/^Unit\s*/i, "U").toUpperCase()}-${name.split(" ").map((w) => w.replace(/[^A-Za-zÀ-ÿ]/g, "")[0] || "").join("").toUpperCase()}`;
+const mask = (n: number) => `IE·· ···· ${String(3000 + n * 277).slice(-4)}`;
+/* Rent paid by someone other than the occupant (a parent), matched on the paying account. */
+const PAID_BY: Record<number, { name: string; ref: string }> = {
+  5: { name: "ORLA BYRNE", ref: "BOI 365 TRANSFER" },
+  10: { name: "M HAYES", ref: "RENT" },
+  16: { name: "PJ BARRY", ref: "REVOLUT TRANSFER" },
+};
+
 const FIRST = ["Emma", "Ciara", "Conor", "Aisling", "Mark", "Orla", "Darragh", "Fiona", "Kevin", "Gráinne", "Rory", "Laura", "Seán", "Siobhán", "Patrick", "Eimear", "Liam", "Clodagh", "Niall", "Róisín", "Brian", "Sarah", "Cathal", "Méabh"];
 const LAST = ["Kelly", "Nolan", "Power", "Daly", "Healy", "Byrne", "Quinn", "Moran", "Lynch", "Ryan", "Hayes", "Kinsella", "O'Connor", "O'Connor", "Dunphy", "Foley", "Barry", "Kehoe", "Doran", "Phelan", "Tobin", "Walsh", "Brennan", "Furlong"];
 
@@ -83,11 +96,14 @@ for (let n = 0; n < 24; n++) {
   const [f, l] = specialName[n] || [FIRST[n], LAST[n]];
   const licence = pid === "p-oak" || pid === "p-mews";
   const p = properties.find((x) => x.id === pid)!;
-  units.push({ id: uid, propertyId: pid, label: (licence ? "Room " : "Apt ") + apt, occupantId: oid, beds: licence ? 1 : apt % 3 === 0 ? 2 : 1 });
+  const label = (licence ? "Room " : "Apt ") + apt;
+  units.push({ id: uid, propertyId: pid, label, occupantId: oid, beds: licence ? 1 : apt % 3 === 0 ? 2 : 1 });
   occupants.push({
     id: oid, name: `${f} ${l}`, unitId: uid, propertyId: pid, agreementId: `ag-${n + 1}`,
     phone: `+353 8${(n % 7) + 3} ${String(410 + n * 37).padStart(3, "0")} ${String(1200 + n * 211).slice(-4)}`,
     since: ["Apr 2024", "Jun 2024", "Sep 2024", "Jan 2025", "May 2025", "Aug 2025"][n % 6],
+    payRef: payRefOf(pid, label, `${f} ${l}`),
+    payerAccounts: [{ iban: mask(n), name: PAID_BY[n]?.name || `${f} ${l}`.toUpperCase(), months: ["Sep", "Oct", "Nov"] }],
     messages: [],
   });
   agreements.push({
@@ -123,19 +139,21 @@ obligations.forEach((ob, i) => {
   if (i === 13 || i === 21) return;
   const amount = i === 3 ? 400 : 800;
   const day = 1 + (i % 4);
+  const by = PAID_BY[i];
   txns.push({
     id: `tx-${i + 1}`, account: ob.account, date: `2026-12-0${day}`, amount,
-    ref: `${o.name.split(" ")[1].toUpperCase().replace(/'/g, "")} ${units.find((u) => u.id === ob.unitId)!.label.toUpperCase()} DEC`,
-    payer: o.name.toUpperCase(), status: "matched", allocations: [{ obligationId: ob.id, amount }],
+    ref: by ? by.ref : `${o.payRef} DEC`,
+    payer: by ? by.name : o.name.toUpperCase(), fromIban: o.payerAccounts[0].iban, matchedBy: by ? "account" : "reference",
+    status: "matched", allocations: [{ obligationId: ob.id, amount }],
   });
 });
 txns.push({
-  id: "tx-unm", account: "acc-c", date: "2026-12-04", amount: 800, ref: "S OCONNOR RENT", payer: "S O CONNOR", status: "unmatched", allocations: [],
+  id: "tx-unm", account: "acc-c", date: "2026-12-04", amount: 800, ref: "S OCONNOR RENT", payer: "S O CONNOR", fromIban: "IE·· ···· 3390", status: "unmatched", allocations: [],
   suggestions: [
-    { obligationId: "ob-22", confidence: 92, reason: "Amount and month match. Seán O'Connor, The Mews Room 4, pays into Account C and has December outstanding." },
+    { obligationId: "ob-22", confidence: 92, reason: "Amount and month match. Seán O'Connor, The Mews Room 4, pays into Account C and has December outstanding. No reference code: his is MEW-RM4-SO" },
     { obligationId: "ob-8", confidence: 11, reason: "Surname matches Siobhán O'Connor, Oak Court Room 2, but she pays into Account A and December is already settled." },
   ],
-  warning: "Two occupants share the surname O'Connor. Not matched automatically.",
+  warning: "No reference code, and account ···· 3390 has never paid rent before. Two occupants share the surname O'Connor. Not matched automatically.",
 });
 
 const reminders: Reminder[] = [
@@ -153,9 +171,41 @@ const contractors: Contractor[] = [
   { id: "c-air", name: "Airflow Mechanical", trade: "Ventilation", contact: "Karen Mahon", phone: "+353 51 879 4410", rating: "Late on documents" },
 ];
 
+/* Engineers who check the evidence file. Each signs in to Pulse and sees only their own
+   disciplines on their own projects, instead of a OneDrive, a Dropbox and a WhatsApp group. */
+const engineers: Engineer[] = [
+  { id: "eng-eoin", name: "Eoin Fitzgerald", firm: "Fitzgerald Consulting Engineers", role: "Assigned certifier", disciplines: ["Fire", "Structural", "Electrical", "Mechanical"], projects: ["pr-carlow", "pr-market"], username: "eoin.fitzgerald", lastVisit: "4 Dec", was: "His own Google Drive" },
+  { id: "eng-hugh", name: "Hugh Brophy", firm: "Brophy Fire Engineering", role: "Fire safety consultant", disciplines: ["Fire"], projects: ["pr-carlow", "pr-market"], username: "hugh.brophy", lastVisit: "1 Dec", was: "A shared OneDrive folder" },
+  { id: "eng-orla", name: "Orla Dempsey", firm: "Dempsey Structural", role: "Structural engineer", disciplines: ["Structural"], projects: ["pr-carlow", "pr-market"], username: "orla.dempsey", lastVisit: "28 Nov", was: "A Dropbox folder and WhatsApp" },
+];
+
+/* Contracts with their agreed stage payments. Every invoice is checked against what is left. */
+const contracts: Contract[] = [
+  { id: "ct-north", contractorId: "c-north", projectId: "pr-market", propertyId: "p-market", title: "Market Court electrical package", value: 30000, signed: "18 Aug 2026", doc: "Northline Electrical contract, Market Court.pdf",
+    stages: [
+      { id: "s1", label: "First fix wiring and containment", amount: 8000, invoice: "NE-2204", status: "paid" },
+      { id: "s2", label: "Second fix, sockets and switches", amount: 6000, invoice: "NE-2250", status: "paid" },
+      { id: "s3", label: "Distribution, lighting and final testing", amount: 10000, invoice: "NE-2291", status: "invoiced" },
+      { id: "s4", label: "Certification and snag close-out", amount: 6000, status: "due" },
+    ] },
+  { id: "ct-bright", contractorId: "c-bright", projectId: "pr-carlow", propertyId: "p-carlow", title: "Carlow House fire detection and alarm", value: 24000, signed: "4 Aug 2026", doc: "Brightwater Fire Systems contract, Carlow House.pdf",
+    stages: [
+      { id: "s1", label: "Design and first fix", amount: 7200, invoice: "BFS-1102", status: "paid" },
+      { id: "s2", label: "Second fix and devices", amount: 7200, invoice: "BFS-1139", status: "paid" },
+      { id: "s3", label: "Commissioning", amount: 6000, invoice: "BFS-1160", status: "paid" },
+      { id: "s4", label: "Certificate and handover (final)", amount: 3600, invoice: "BFS-1187", status: "invoiced" },
+    ] },
+  { id: "ct-slaney", contractorId: "c-slaney", projectId: "pr-market", propertyId: "p-market", title: "Market Court plumbing and heating", value: 18600, signed: "25 Aug 2026", doc: "Slaney Plumbing contract, Market Court.pdf",
+    stages: [
+      { id: "s1", label: "First fix plumbing", amount: 6200, invoice: "SPH-0412", status: "paid" },
+      { id: "s2", label: "Second fix plumbing", amount: 7400, status: "due" },
+      { id: "s3", label: "Heating commissioning", amount: 5000, status: "due" },
+    ] },
+];
+
 const okFields = (pairs: [string, string][]): [string, string, "ok"][] => pairs.map(([k, v]) => [k, v, "ok"]);
-const accepted = (id: string, type: string, contractorId: string, file: string, at: string): Cert => ({
-  id, propertyId: "p-carlow", type, contractorId,
+const accepted = (id: string, type: string, contractorId: string, file: string, at: string, discipline: Cert["discipline"]): Cert => ({
+  id, propertyId: "p-carlow", type, contractorId, discipline,
   requirements: ["Correct building address", "Signed by a competent person", "Dates consistent", "Scope matches the works"],
   requested: "2026-09-28", due: "2026-10-30", status: "accepted", reviewer: PEOPLE.certifier.name, acceptedAt: at,
   reminders: [{ at: "28 Sep", how: "Email", note: "Requirement sent with the works order." }],
@@ -164,18 +214,19 @@ const accepted = (id: string, type: string, contractorId: string, file: string, 
 });
 
 const certs: Cert[] = [
-  accepted("cert-elec", "Electrical installation completion certificate", "c-north", "Carlow House electrical completion.pdf", "24 Oct 2026"),
-  accepted("cert-heat", "Heating system commissioning record", "c-slaney", "Heating commissioning record.pdf", "27 Oct 2026"),
-  accepted("cert-plumb", "Plumbing and drainage completion", "c-slaney", "Plumbing and drainage completion.pdf", "27 Oct 2026"),
+  accepted("cert-elec", "Electrical installation completion certificate", "c-north", "Carlow House electrical completion.pdf", "24 Oct 2026", "Electrical"),
+  accepted("cert-heat", "Heating system commissioning record", "c-slaney", "Heating commissioning record.pdf", "27 Oct 2026", "Mechanical"),
+  accepted("cert-plumb", "Plumbing and drainage completion", "c-slaney", "Plumbing and drainage completion.pdf", "27 Oct 2026", "Mechanical"),
   {
-    id: "cert-fire", propertyId: "p-carlow", type: "Fire detection and alarm completion certificate", contractorId: "c-bright",
-    requirements: ["Correct building address (whole building)", "System category stated", "Commissioning date on or before signature date", "Signed by a competent person", "Device schedule attached", "Contractor registration reference"],
+    id: "cert-fire", propertyId: "p-carlow", type: "Fire detection and alarm completion certificate", contractorId: "c-bright", discipline: "Fire",
+    requirements: ["Correct building address (whole building)", "System category stated", "Commissioning date on or before signature date", "Signed by a competent person", "Device schedule attached", "Drawing references match this building", "Contractor registration reference"],
     requested: "2026-09-28", due: "2026-10-30", status: "correction", reviewer: PEOPLE.certifier.name, invoiceId: "inv-bright",
     promised: "2026-12-09", nextFollowUp: "8 Dec, 10:00",
+    correction: { at: "20 Nov 2026, 14:12", auto: true, note: "Please reissue the fire detection and alarm completion certificate for Carlow House:\n1. Address names one unit. The requirement is the whole building.\n2. System category is blank.\n3. Commissioning date (14 Nov) is after the signature date (12 Nov).\n4. Signature block on page 2 is empty.\n5. Drawing reference FD-3254 is a Market Court drawing. Carlow House drawings are CH-FD-01 to CH-FD-06." },
     reminders: [
       { at: "28 Sep", how: "Email", note: "Requirement sent with the works order." },
       { at: "23 Oct", how: "Email", note: "Reminder: due 30 Oct." },
-      { at: "20 Nov", how: "WhatsApp", note: "First version received, three problems flagged." },
+      { at: "20 Nov", how: "Email (automatic)", note: "Version 1 failed five requirements. Returned to Declan automatically with the list; not filed." },
       { at: "1 Dec", how: "Phone", note: "Declan promised a corrected version by 9 Dec." },
     ],
     versions: [{
@@ -188,6 +239,7 @@ const certs: Cert[] = [
         ["Signature date", "12 Nov 2026", "conflict"],
         ["Signatory", "Page 2 signature block empty", "missing"],
         ["Device schedule", "Attached, 46 devices", "ok"],
+        ["Drawing reference", "FD-3254 (a Market Court drawing)", "conflict"],
         ["Registration reference", "Stated", "ok"],
       ],
       issues: [
@@ -195,14 +247,23 @@ const certs: Cert[] = [
         "System category is blank.",
         "Commissioning date (14 Nov) is after the signature date (12 Nov).",
         "Signature block on page 2 is empty.",
+        "Drawing reference FD-3254 is a Market Court drawing. Carlow House drawings are CH-FD-01 to CH-FD-06.",
       ],
     }],
   },
-  accepted("cert-emlight", "Emergency lighting completion certificate", "c-north", "Emergency lighting completion.pdf", "24 Oct 2026"),
-  accepted("cert-struct", "Structural engineer's sign-off letter", "c-key", "Structural sign-off letter.pdf", "2 Oct 2026"),
-  accepted("cert-glaze", "Glazing and window performance declaration", "c-key", "Window performance declaration.pdf", "16 Oct 2026"),
   {
-    id: "cert-vent", propertyId: "p-carlow", type: "Ventilation commissioning record", contractorId: "c-air",
+    id: "cert-mkt-emlight", propertyId: "p-market", type: "Emergency lighting test certificate, floors 1 and 2", contractorId: "c-north", discipline: "Fire",
+    requirements: ["Correct building address (whole floors named)", "Signed by a competent person", "Test duration of at least three hours recorded", "Drawing references match this building", "Dates consistent"],
+    requested: "2026-11-10", due: "2026-12-12", status: "submitted", reviewer: PEOPLE.certifier.name,
+    reminders: [{ at: "10 Nov", how: "Email", note: "Requirement sent with the works order." }],
+    versions: [{ v: 1, fileName: "Northline emergency lighting test, Market Court F1-F2.pdf", uploadedAt: "5 Dec 2026", by: "Gráinne Lynch", confidence: 95,
+      fields: okFields([["Property address", "Market Court, floors 1 and 2"], ["Signatory", "Named, signed"], ["Test duration", "3 hours"], ["Drawing reference", "MKC-EL-02 (Market Court)"], ["Test date", "3 Dec 2026"]]), issues: [] }],
+  },
+  accepted("cert-emlight", "Emergency lighting completion certificate", "c-north", "Emergency lighting completion.pdf", "24 Oct 2026", "Fire"),
+  accepted("cert-struct", "Structural engineer's sign-off letter", "c-key", "Structural sign-off letter.pdf", "2 Oct 2026", "Structural"),
+  accepted("cert-glaze", "Glazing and window performance declaration", "c-key", "Window performance declaration.pdf", "16 Oct 2026", "Structural"),
+  {
+    id: "cert-vent", propertyId: "p-carlow", type: "Ventilation commissioning record", contractorId: "c-air", discipline: "Mechanical",
     requirements: ["Correct building address (whole building)", "Flow rates recorded per room", "Signed by a competent person", "Dates consistent"],
     requested: "2026-09-28", due: "2026-10-30", status: "missing", reviewer: PEOPLE.certifier.name,
     promised: "2026-12-05", nextFollowUp: "8 Dec, 09:30",
@@ -294,8 +355,9 @@ const jobs: Job[] = [
     reportedAt: "6 Dec 2026", evidence: [], comms: [{ at: "6 Dec", who: "Tomás Byrne", text: "Accepted. Calling tomorrow at 11:00." }],
   },
   {
-    id: "mj-light", title: "Stairwell light out", propertyId: "p-riv", trade: "Electrical", priority: "Routine", status: "new",
-    estimate: 25, report: "Light on the second-floor landing is out.", photo: PHOTOS.terrace, reportedAt: "7 Dec 2026", evidence: [], comms: [],
+    id: "mj-light", title: "Stairwell light out", propertyId: "p-riv", trade: "Electrical", priority: "Routine", status: "assigned", worker: "Paddy Walsh",
+    estimate: 25, report: "Light on the second-floor landing is out.", photo: PHOTOS.terrace, reportedAt: "7 Dec 2026", evidence: [],
+    comms: [{ at: "07:12", who: "Pulse", text: "Assigned automatically to Paddy Walsh: electrical, nearest, two jobs today. Notification sent to his phone." }],
   },
   {
     id: "mj-fan", title: "Extractor fan pull cord", propertyId: "p-mews", unitId: "u-mews-2", occupantId: "o-20", trade: "General", priority: "Routine", status: "completed",
@@ -378,15 +440,16 @@ const deals: Deal[] = [
 
 const log: LogEvent[] = [
   { id: "l1", at: "07:58", who: "Briefing", kind: "Agent", text: "Prepared Damien's morning briefing.", tone: "ok" },
-  { id: "l2", at: "07:40", who: "Rent Reconciliation", kind: "Reconciliation", text: "Ran December reconciliation across three accounts. 22 receipts matched, one €800 credit left for review.", ref: { kind: "txn", id: "tx-unm" }, tone: "warn" },
+  { id: "l2", at: "07:40", who: "Rent Reconciliation", kind: "Reconciliation", text: "Ran December reconciliation across three accounts. 22 receipts matched: 19 by reference code, 3 by an account that has paid that room before. One €800 credit left for review.", ref: { kind: "txn", id: "tx-unm" }, tone: "warn" },
   { id: "l3", at: "07:41", who: "Occupant Comms", kind: "Agent", text: "Prepared reminders for verified arrears. One held for review because the payment is disputed.", ref: { kind: "obligation", id: "ob-14" }, propertyId: "p-mill", tone: "warn" },
   { id: "l4", at: "07:30", who: "Ops Watchdog", kind: "Agent", text: "Carlow House is 28 days past its planned occupation date. Two certificates outstanding.", ref: { kind: "property", id: "p-carlow" }, propertyId: "p-carlow", tone: "bad" },
+  { id: "l0", at: "07:12", who: "Maintenance Coordinator", kind: "Maintenance", text: "Stairwell light out at Riverside House assigned to Paddy Walsh automatically. He was notified on his phone.", ref: { kind: "job", id: "mj-light" }, propertyId: "p-riv", tone: "ok" },
   { id: "l5", at: "Sun 18:12", who: "Maintenance Coordinator", kind: "Maintenance", text: "Boiler job at Oak Court Room 5 routed to Tomás Byrne, who accepted.", ref: { kind: "job", id: "mj-boiler" }, propertyId: "p-oak", tone: "ok" },
   { id: "l6", at: "Fri 16:05", who: "Northline Electrical", kind: "Contractor", text: "Marked Market Court final testing complete. No test results attached.", ref: { kind: "task", id: "t-mc-test" }, propertyId: "p-market", tone: "warn" },
   { id: "l7", at: "Fri 11:20", who: "Project Control", kind: "Invoice", text: "Northline invoice NE-2291 (€10,000) linked to three tasks. Approval blocked: two tasks lack sign-off.", ref: { kind: "invoice", id: "inv-north" }, propertyId: "p-market", tone: "warn" },
   { id: "l8", at: "Thu 14:10", who: "Maintenance Coordinator", kind: "Maintenance", text: "Extractor fan cord at The Mews Room 2 fixed for €38 under the routine repair policy.", ref: { kind: "job", id: "mj-fan" }, propertyId: "p-mews", tone: "ok" },
   { id: "l9", at: "Wed 09:12", who: "Barrow Roofing", kind: "Contractor", text: "Submitted a €15,000 roof repair quotation for Mill House.", ref: { kind: "job", id: "mj-roof" }, propertyId: "p-mill", tone: "neutral" },
-  { id: "l10", at: "20 Nov", who: "Certification Agent", kind: "Certificate", text: "Fire alarm certificate v1 for Carlow House read and flagged: four problems.", ref: { kind: "cert", id: "cert-fire" }, propertyId: "p-carlow", tone: "bad" },
+  { id: "l10", at: "20 Nov", who: "Certification Agent", kind: "Certificate", text: "Fire alarm certificate v1 for Carlow House failed five requirements, including a drawing reference from Market Court. Returned to Brightwater automatically and kept out of the completion pack.", ref: { kind: "cert", id: "cert-fire" }, propertyId: "p-carlow", tone: "bad" },
   { id: "l11", at: "19 Nov", who: "Aoife Brennan", kind: "Acquisition", text: "St. Kieran's Terrace moved to Sale Agreed.", ref: { kind: "acq", id: "acq-kieran" }, tone: "ok" },
 ];
 
@@ -397,10 +460,10 @@ export function seed(): State {
     properties: clone(properties), units: clone(units), occupants: clone(occupants), agreements: clone(agreements),
     obligations: clone(obligations), accounts: clone(accounts), txns: clone(txns), reminders: clone(reminders),
     certs: clone(certs), packs: {}, handover: clone(handover), projects: clone(projects), tasks: clone(tasks),
-    contractors: clone(contractors), invoices: clone(invoices), jobs: clone(jobs), acqs: clone(acqs),
+    contractors: clone(contractors), contracts: clone(contracts), engineers: clone(engineers), invoices: clone(invoices), jobs: clone(jobs), acqs: clone(acqs),
     applicants: clone(applicants), members: clone(members), sessions: clone(sessions), resources: clone(resources), deals: clone(deals),
     log: clone(log), runs: [],
-    policy: { autoLimit: 100, safetyEscalates: true, reviewWindows: ["10:00", "15:30"] },
+    policy: { autoLimit: 100, safetyEscalates: true, reviewWindows: ["10:00", "15:30"], autoReturn: true, autoDispatch: true },
     seq: 100,
   };
 }

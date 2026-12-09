@@ -1,5 +1,5 @@
 import {
-  approvals, blocked, contractor, delayDays, eligibility, eur, foregone, gates, getState, navigate, occ, openRef, pct, ratePct, prop, received, rent, runAgent, unmatched, where,
+  approvals, blocked, contractCheck, contractor, delayDays, eligibility, eur, foregone, gates, getState, navigate, occ, openRef, pct, ratePct, prop, received, rent, runAgent, unmatched, where,
 } from "./store";
 
 /* Helios answers for Cleary Group, read from the shared records at the moment of asking,
@@ -46,6 +46,19 @@ export function clearyAnswer(q: string): Answer | null {
       cols: ["Certificate", "Contractor", "Status", "Next step"],
       rows: open.map((c) => [c.type, contractor(s, c.contractorId)!.name, c.status === "correction" ? "Correction required" : c.status === "missing" ? "Missing" : "Awaiting review", c.status === "correction" ? (c.correction ? "Correction requested" : "Request correction") : c.status === "missing" ? "Follow-up " + (c.nextFollowUp || "") : "Engineer review"]),
       actions: [["Review the fire certificate", 1, () => openRef({ kind: "cert", id: "cert-fire" })], ["Open readiness", 0, () => navigate({ page: "Biz", biz: "certs", tab: "readiness" })]],
+    };
+  }
+  if (/contract|over.*invoice|brightwater|stage payment/.test(t)) {
+    const rows = s.invoices.filter((i) => i.status !== "paid").map((i) => ({ i, cc: contractCheck(s, i) })).filter((x) => x.cc);
+    const over = rows.filter((x) => x.cc!.over > 0);
+    return {
+      tool: "contracts.check", effect: "read",
+      text: over.length
+        ? over.map(({ i, cc }) => `${contractor(s, i.contractorId)!.name}'s ${i.number} is ${eur(i.amount)}, but the contract is ${eur(cc!.contract.value)} and ${eur(cc!.paid)} is already paid, so only ${eur(cc!.remaining)} is left. That's ${eur(cc!.over)} over.`).join(" ") + " It's blocked from approval until it's reissued."
+        : "Every open invoice is within its contract. Nothing bills more than what is left.",
+      cols: ["Invoice", "Contract", "Paid", "Left", "This invoice"],
+      rows: rows.map(({ i, cc }) => [i.number, eur(cc!.contract.value), eur(cc!.paid), eur(cc!.remaining), eur(i.amount) + (cc!.over ? " (over)" : "")]),
+      actions: [["Open the invoice", 1, () => openRef({ kind: "invoice", id: over[0]?.i.id || rows[0]?.i.id || "inv-bright" })]],
     };
   }
   if (/approval|approve|decision/.test(t)) {

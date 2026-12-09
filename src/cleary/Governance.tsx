@@ -59,6 +59,17 @@ export default function ClearySettings({ title }: { title: string }) {
               {s.policy.safetyEscalates ? "Always escalate" : "Follow the limit"}
             </Btn>
           )],
+          ["Certificates that fail the checks", (
+            <Btn size="sm" variant={s.policy.autoReturn ? "primary" : "ghost"} onClick={() => setPolicy({ autoReturn: !s.policy.autoReturn }, `Failed certificates ${s.policy.autoReturn ? "now wait for a person" : "now go back to the contractor automatically"}.`)}>
+              {s.policy.autoReturn ? "Return to contractor automatically" : "Wait for a person"}
+            </Btn>
+          )],
+          ["New maintenance jobs", (
+            <Btn size="sm" variant={s.policy.autoDispatch ? "primary" : "ghost"} onClick={() => setPolicy({ autoDispatch: !s.policy.autoDispatch }, `New maintenance jobs ${s.policy.autoDispatch ? "now go to the job box" : "are now assigned automatically"}.`)}>
+              {s.policy.autoDispatch ? "Assign and notify automatically" : "Job box: team takes them"}
+            </Btn>
+          )],
+          ["Contractor invoices against contracts", "Checked against the agreed stage payments; anything above what is left on the contract is blocked"],
           ["Review windows", s.policy.reviewWindows.join(" and ")],
           ["Contractor invoices", "Every line needs signed-off works; final invoices also need accepted certificates"],
           ["Occupant reminders", "Recheck before sending, cancel if paid, disputed balances go to a person"],

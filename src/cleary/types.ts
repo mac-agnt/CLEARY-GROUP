@@ -2,7 +2,7 @@
    through the one store in store.ts, so a change in one place shows everywhere. */
 
 export type DivisionId = "all" | "acq" | "refurb" | "kobe" | "blueprint";
-export type RoleId = "owner" | "ops" | "pm" | "accounts" | "kobe" | "contractor" | "occupant" | "maint";
+export type RoleId = "owner" | "ops" | "pm" | "accounts" | "kobe" | "contractor" | "engineer" | "occupant" | "maint";
 
 export type Ref = { kind: RefKind; id: string };
 export type RefKind =
@@ -40,6 +40,10 @@ export type Occupant = {
   agreementId: string;
   phone: string;
   since: string;
+  /** Payment reference: property code, unit, initials (e.g. RIV1-APT3-EK). */
+  payRef: string;
+  /** Bank accounts that have paid this occupant's rent before (masked). Used when the reference is missing. */
+  payerAccounts: { iban: string; name: string; months: string[] }[];
   messages: { at: string; from: string; text: string }[];
 };
 
@@ -69,6 +73,10 @@ export type Txn = {
   amount: number;
   ref: string;
   payer: string;
+  /** Masked account the credit came from. */
+  fromIban?: string;
+  /** How Pulse matched it: the occupant's reference code, or an account that has paid this room before. */
+  matchedBy?: "reference" | "account" | "person";
   status: TxnStatus;
   allocations: Allocation[];
   suggestions?: { obligationId: string; confidence: number; reason: string }[];
@@ -112,9 +120,29 @@ export type Cert = {
   reminders: { at: string; how: string; note: string }[];
   versions: CertVersion[];
   reviewNote?: string;
-  correction?: { at: string; note: string };
+  correction?: { at: string; note: string; auto?: boolean };
+  /** Which engineer's folder it files into. */
+  discipline: Discipline;
   acceptedAt?: string;
 };
+
+export type Discipline = "Fire" | "Structural" | "Electrical" | "Mechanical";
+export type Engineer = {
+  id: string;
+  name: string;
+  firm: string;
+  role: string;
+  disciplines: Discipline[];
+  projects: string[];
+  username: string;
+  lastVisit: string;
+  /** Where their files lived before the shared evidence file. */
+  was: string;
+  invited?: boolean;
+};
+
+export type ContractStage = { id: string; label: string; amount: number; invoice?: string; status: "paid" | "invoiced" | "due" };
+export type Contract = { id: string; contractorId: string; projectId: string; propertyId: string; title: string; value: number; signed: string; doc: string; stages: ContractStage[] };
 
 export type Pack = {
   certifierReview?: { by: string; at: string };
@@ -260,6 +288,8 @@ export type State = {
   projects: Project[];
   tasks: ProjectTask[];
   contractors: Contractor[];
+  contracts: Contract[];
+  engineers: Engineer[];
   invoices: Invoice[];
   jobs: Job[];
   acqs: Acquisition[];
@@ -270,6 +300,6 @@ export type State = {
   deals: Deal[];
   log: LogEvent[];
   runs: AgentRun[];
-  policy: { autoLimit: number; safetyEscalates: boolean; reviewWindows: string[] };
+  policy: { autoLimit: number; safetyEscalates: boolean; reviewWindows: string[]; autoReturn: boolean; autoDispatch: boolean };
   seq: number;
 };

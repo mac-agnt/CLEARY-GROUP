@@ -3,8 +3,9 @@ import { Btn, Card, Chip, Drawer, Empty, Menu, SectionHead } from "../../compone
 import { DEMO_DAY, PEOPLE } from "../fixtures";
 import {
   contractor, day, delayDays, eur, foregone, gates, navigate, openRef, prop, recordCertifierReview, recordRegistration, remindContractor,
-  requestCorrection, reviewCert, setRole, submitPack, toggleHandover, uploadCertVersion, useCleary,
+  requestCorrection, reviewCert, setRole, submitPack, toggleHandover, uploadCertVersion, uploadFailingVersion, useCleary,
 } from "../store";
+import { EngineerAccess } from "./EngineerAccess";
 import type { Cert, State } from "../types";
 import { AgentStrip, Bar, BizHead, Demo, Fig, Gates, Ico, IC, KV, LABEL, LogList, Paper, RefLink, toneOf, useFocus } from "../ui";
 
@@ -19,7 +20,7 @@ const statusChip = (c: Cert) => <Chip tone={toneOf(c.status)}>{LABEL[c.status]}<
 export default function Certifications({ tab }: { tab: string }) {
   const s = useCleary();
   const props = certProps(s);
-  const open = s.certs.filter((c) => props.some((p) => p.id === c.propertyId) && c.status !== "accepted" && c.status !== "requested");
+  const open = s.certs.filter((c) => props.some((p) => p.id === c.propertyId && p.stage === "certification") && c.status !== "accepted" && c.status !== "requested");
   const sub = `${open.length} certificate${open.length === 1 ? "" : "s"} holding up occupation across ${props.filter((p) => p.stage === "certification").length || "no"} building${props.filter((p) => p.stage === "certification").length === 1 ? "" : "s"}. Demo date ${DEMO_DAY}.`;
   if (!props.length)
     return (
@@ -36,6 +37,7 @@ export default function Certifications({ tab }: { tab: string }) {
       {tab === "review" && <Review />}
       {tab === "requests" && <Requests />}
       {tab === "packs" && <Packs />}
+      {tab === "engineers" && <EngineerAccess />}
     </div>
   );
 }
@@ -274,7 +276,11 @@ function Review() {
               {cert.status === "correction" && cert.correction && (
                 <div className="cg-band is-warn">
                   <span className="cg-band-ico"><Ico d={IC.clock} /></span>
-                  <p>Correction requested {cert.correction.at}. Waiting for {con.name} to upload a corrected version. Next follow-up {cert.nextFollowUp}.</p>
+                  <p>
+                    {cert.correction.auto
+                      ? <>Returned automatically by the Certification Agent on {cert.correction.at}: {v?.issues.length || 0} problems sent to {con.contact}. Not filed in the completion pack, so no one had to open it. Next follow-up {cert.nextFollowUp}.</>
+                      : <>Correction requested {cert.correction.at}. Waiting for {con.name} to upload a corrected version. Next follow-up {cert.nextFollowUp}.</>}
+                  </p>
                   <Menu label="More" align="end" trigger={(o, t) => <Btn size="sm" onClick={t} aria-expanded={o}>Continue as</Btn>}
                     items={[
                       { label: `Open the contractor portal (${con.contact})`, onSelect: () => setRole("contractor") },
@@ -344,6 +350,7 @@ function Requests() {
                       { label: "Prepare cover sheet", onSelect: () => setCover(c.id) },
                       { label: "Send reminder (simulated)", onSelect: () => remindContractor(c.id) },
                       { label: "Record a document received by email", onSelect: () => uploadCertVersion(c.id, con.contact + " (by email)") },
+                      { label: "Record a document that fails the checks", onSelect: () => uploadFailingVersion(c.id, con.contact + " (by email)") },
                       { label: "Open the contractor portal", onSelect: () => setRole("contractor") },
                     ]} />
                   {c.status === "correction" && !c.correction && <Btn size="sm" variant="primary" onClick={() => openRef({ kind: "cert", id: c.id })}>Request correction</Btn>}

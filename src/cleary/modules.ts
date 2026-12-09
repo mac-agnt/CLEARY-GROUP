@@ -10,7 +10,7 @@ export const BIZ_MODULES: { id: BizModule; label: string; icon: string; tabs: { 
   { id: "refurb", label: "Refurbishments", icon: "M14.5 5.5l4 4 M4 20l6.2-1.6L19.5 9a2.8 2.8 0 0 0-4-4L6.1 14.3 4 20Z",
     tabs: [{ id: "projects", label: "Projects" }, { id: "schedule", label: "Schedule" }, { id: "contractors", label: "Contractors" }, { id: "budgets", label: "Budgets" }, { id: "signoff", label: "Work sign-off" }] },
   { id: "certs", label: "Certifications", icon: "M7 3.5h7l4 4V20.5H7z M14 3.5v4h4 M9.5 14l2 2 3.5-4",
-    tabs: [{ id: "readiness", label: "Readiness" }, { id: "register", label: "Certificate register" }, { id: "review", label: "Review inbox" }, { id: "requests", label: "Contractor requests" }, { id: "packs", label: "Completion packs" }] },
+    tabs: [{ id: "readiness", label: "Readiness" }, { id: "register", label: "Certificate register" }, { id: "review", label: "Review inbox" }, { id: "requests", label: "Contractor requests" }, { id: "packs", label: "Completion packs" }, { id: "engineers", label: "Engineer access" }] },
   { id: "occ", label: "Occupants", icon: "M9 11.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z M3 19.5c.8-2.9 3.2-4.5 6-4.5s5.2 1.6 6 4.5 M16 11a2.6 2.6 0 1 0 0-5.2 M17.5 15.2c1.9.5 3 1.9 3.5 4.3",
     tabs: [{ id: "directory", label: "Directory" }, { id: "enquiries", label: "Enquiries & viewings" }, { id: "agreements", label: "Agreements" }, { id: "movein", label: "Move-ins" }] },
   { id: "fin", label: "Rent & Finance", icon: "M3.5 7h17v10h-17z M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z M6.5 10v4 M17.5 10v4",

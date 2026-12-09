@@ -66,7 +66,7 @@ function Directory({ occs, onOpen }: { occs: Occupant[]; onOpen: (id: string) =>
   const s = useCleary();
   const [q, setQ] = useState("");
   const n = q.trim().toLowerCase();
-  const rows = occs.filter((o) => !n || [o.name, prop(s, o.propertyId).name, unitLabel(s, o.unitId)].some((x) => x.toLowerCase().includes(n)));
+  const rows = occs.filter((o) => !n || [o.name, o.payRef, prop(s, o.propertyId).name, unitLabel(s, o.unitId)].some((x) => x.toLowerCase().includes(n)));
   return (
     <div className="cgp-tabs">
       <Card pad={false} title="Directory" meta={`${rows.length} of ${occs.length} shown`} actions={<SearchField value={q} onChange={setQ} placeholder="Search name, property or unit" />}>
@@ -78,6 +78,7 @@ function Directory({ occs, onOpen }: { occs: Occupant[]; onOpen: (id: string) =>
                   <th>Occupant</th>
                   <th>Property</th>
                   <th>Agreement</th>
+                  <th>Payment ref</th>
                   <th className="is-num">Balance</th>
                   <th className="is-num">Open requests</th>
                   <th>Last message</th>
@@ -100,6 +101,7 @@ function Directory({ occs, onOpen }: { occs: Occupant[]; onOpen: (id: string) =>
                         <small>{unitLabel(s, o.unitId)}</small>
                       </td>
                       <td>{agreementOf(s, o)?.type || "None"}</td>
+                      <td><span className="cg-num">{o.payRef}</span></td>
                       <td className="is-num">
                         {bal > 0 ? <Tag tone={disputed ? "bad" : "warn"}>{eur(bal)}</Tag> : <span className="cg-muted">Paid</span>}
                       </td>
@@ -192,7 +194,11 @@ function OccupantDrawer({ id, onClose, onAgreement }: { id: string; onClose: () 
       <div className="cgp-sec">
         <h4>Balance</h4>
         <KV
-          rows={obs.map((x) => [`${x.period}, due ${day(x.due)}`, `${eur(received(s, x.id))} of ${eur(x.amount)} received`] as [ReactNode, ReactNode])}
+          rows={[
+            ["Payment reference", o.payRef] as [ReactNode, ReactNode],
+            ...o.payerAccounts.map((a) => [`Pays from ${a.iban}`, `${a.name}, ${a.months.join(", ")}`] as [ReactNode, ReactNode]),
+            ...obs.map((x) => [`${x.period}, due ${day(x.due)}`, `${eur(received(s, x.id))} of ${eur(x.amount)} received`] as [ReactNode, ReactNode]),
+          ]}
         />
         {bal > 0 ? (
           <p className="cgp-note">
